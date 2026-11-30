@@ -42,6 +42,7 @@ function SignInContent({ linkedinAvailable }: { linkedinAvailable: boolean }) {
   const [notice, setNotice]     = useState("")
 
   // ── Forgot password ─────────────────────────────────────────────────────────
+  const [resetEmail, setResetEmail]     = useState("")
   const [resetOtp, setResetOtp]         = useState(["", "", "", "", "", ""])
   const [resetNewPassword, setResetNewPassword]               = useState("")
   const [resetNewPasswordConfirm, setResetNewPasswordConfirm] = useState("")
@@ -506,7 +507,7 @@ function SignInContent({ linkedinAvailable }: { linkedinAvailable: boolean }) {
       const res  = await fetch("/api/auth/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+        body: JSON.stringify({ email: resetEmail.trim().toLowerCase() }),
       })
       const data = await res.json()
       if (!res.ok) { setError(data.error ?? "Failed to send code"); return }
@@ -516,7 +517,7 @@ function SignInContent({ linkedinAvailable }: { linkedinAvailable: boolean }) {
     } finally {
       setLoading(false)
     }
-  }, [email])
+  }, [resetEmail])
 
   // ── Forgot password: step 2, verify code & set new password ─────────────────
   const handleResetPassword = useCallback(async (e?: React.FormEvent) => {
@@ -531,7 +532,7 @@ function SignInContent({ linkedinAvailable }: { linkedinAvailable: boolean }) {
       const res  = await fetch("/api/auth/reset-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim().toLowerCase(), code, newPassword: resetNewPassword }),
+        body: JSON.stringify({ email: resetEmail.trim().toLowerCase(), code, newPassword: resetNewPassword }),
       })
       const data = await res.json()
       if (!res.ok) { setError(data.error ?? "Failed to reset password"); return }
@@ -544,7 +545,7 @@ function SignInContent({ linkedinAvailable }: { linkedinAvailable: boolean }) {
     } finally {
       setLoading(false)
     }
-  }, [email, resetOtp, resetNewPassword, resetNewPasswordConfirm])
+  }, [resetEmail, resetOtp, resetNewPassword, resetNewPasswordConfirm])
 
   const handleResetOtpChange = (index: number, value: string) => {
     const digit = value.replace(/\D/g, "").slice(-1)
@@ -698,7 +699,7 @@ function SignInContent({ linkedinAvailable }: { linkedinAvailable: boolean }) {
           <>
             <h1 className="text-2xl font-bold">Reset your password</h1>
             <p className="text-muted-foreground mt-1.5 text-sm">
-              We'll send a 6-digit code to your email
+              We'll send a 6-digit code to the personal email you registered with
             </p>
           </>
         )}
@@ -706,7 +707,7 @@ function SignInContent({ linkedinAvailable }: { linkedinAvailable: boolean }) {
           <>
             <h1 className="text-2xl font-bold">Enter your code</h1>
             <p className="text-muted-foreground mt-1.5 text-sm">
-              We sent a 6-digit code to <span className="font-medium text-foreground">{email}</span>
+              We sent a 6-digit code to <span className="font-medium text-foreground">{resetEmail}</span>
             </p>
           </>
         )}
@@ -987,20 +988,21 @@ function SignInContent({ linkedinAvailable }: { linkedinAvailable: boolean }) {
       {step === "forgot-password" && (
         <form onSubmit={handleSendResetCode} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="fp-email">Corporate email</Label>
+            <Label htmlFor="fp-email">Personal email</Label>
             <Input
               id="fp-email"
               type="email"
               autoComplete="email"
-              placeholder="you@yourcompany.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@gmail.com"
+              value={resetEmail}
+              onChange={(e) => setResetEmail(e.target.value)}
               required
               autoFocus
             />
+            <p className="text-xs text-muted-foreground">The personal email you added when registering. Your corporate email is only used for verification.</p>
           </div>
 
-          <Button type="submit" className="w-full" size="lg" disabled={loading || !email.includes("@")}>
+          <Button type="submit" className="w-full" size="lg" disabled={loading || !resetEmail.includes("@")}>
             {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Sending code…</> : "Send reset code →"}
           </Button>
 

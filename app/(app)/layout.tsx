@@ -27,13 +27,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!isAdmin) {
     const account = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { workEmail: true, termsVersion: true, accounts: { where: { provider: "linkedin" }, select: { id: true } } },
+      select: { workEmail: true, personalEmail: true, termsVersion: true, accounts: { where: { provider: "linkedin" }, select: { id: true } } },
     })
     // Click-wrap: every user must have accepted the current Terms/Privacy
     // version (recorded with a timestamp). GUEST is a read-only demo role that
     // can't POST the acceptance, so it's exempt.
     if (account && account.termsVersion !== TERMS_VERSION && session.user.role !== "GUEST") {
       redirect("/auth/accept-terms")
+    }
+    // Personal email is mandatory (password-reset codes go there). Existing
+    // accounts that predate the rule are asked to add one before continuing.
+    if (account && !account.personalEmail && session.user.role !== "GUEST") {
+      redirect("/auth/personal-email")
     }
     if (account && account.accounts.length > 0 && !account.workEmail) {
       redirect("/auth/corp-email")

@@ -10,6 +10,7 @@ export interface UserRow {
   id: string
   name: string | null
   email: string | null
+  personalEmail: string | null
   avatarUrl: string | null
   image: string | null
   company: { name: string; domain: string } | null
@@ -32,6 +33,7 @@ export interface UserRow {
 // Columns a viewer can hide. "User" and "Actions" are pinned — always shown,
 // so they're not part of this list.
 const TOGGLABLE_COLUMNS = [
+  { id: "personalEmail", label: "Personal Email" },
   { id: "company",      label: "Company" },
   { id: "userCode",     label: "User Code" },
   { id: "referralCode", label: "Referral Code" },
@@ -61,33 +63,6 @@ export function UsersTable({ users, currentAdminId }: { users: UserRow[]; curren
   const [hidden, setHidden] = useState<Set<ColumnId>>(new Set())
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
-  const topScrollRef   = useRef<HTMLDivElement>(null)
-  const tableScrollRef = useRef<HTMLDivElement>(null)
-  const [scrollWidth, setScrollWidth] = useState(0)
-
-  // Mirror a slim scrollbar above the table — dragging either one keeps the
-  // other in sync, since the real table is often taller than the viewport
-  // and its bottom scrollbar can be scrolled out of view.
-  useEffect(() => {
-    const el = tableScrollRef.current
-    if (!el) return
-    const update = () => setScrollWidth(el.scrollWidth)
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [hidden])
-
-  function syncFromTop() {
-    if (topScrollRef.current && tableScrollRef.current) {
-      tableScrollRef.current.scrollLeft = topScrollRef.current.scrollLeft
-    }
-  }
-  function syncFromTable() {
-    if (topScrollRef.current && tableScrollRef.current) {
-      topScrollRef.current.scrollLeft = tableScrollRef.current.scrollLeft
-    }
-  }
 
   // Read the saved column preference after mount only — reading localStorage
   // during the initial render would mismatch the server-rendered HTML (which
@@ -144,15 +119,14 @@ export function UsersTable({ users, currentAdminId }: { users: UserRow[]; curren
         )}
       </div>
 
-      <div ref={topScrollRef} onScroll={syncFromTop} className="overflow-x-auto overflow-y-hidden">
-        <div style={{ width: scrollWidth || "100%", height: 1 }} />
-      </div>
-
-      <div ref={tableScrollRef} onScroll={syncFromTable} className="overflow-x-auto">
-        <table className="w-full text-sm border-collapse" style={{ minWidth: 1240 }}>
-          <thead>
+      {/* Bounded scroll area: the horizontal scrollbar sits at the bottom of this box,
+          so it is always visible no matter where the page is scrolled. */}
+      <div className="overflow-auto max-h-[calc(100vh-14rem)]">
+        <table className="w-full text-sm border-collapse" style={{ minWidth: 1480 }}>
+          <thead className="sticky top-0 z-20 bg-muted">
             <tr className="border-b border-border bg-muted/40">
               <th className="text-left px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap">User</th>
+              {show("personalEmail") && <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap">Personal Email</th>}
               {show("company")      && <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap">Company</th>}
               {show("userCode")     && <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap">User Code</th>}
               {show("referralCode") && <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap">Referral Code</th>}
@@ -160,7 +134,7 @@ export function UsersTable({ users, currentAdminId }: { users: UserRow[]; curren
               {show("joined")       && <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap">Joined</th>}
               {show("lastLogin")    && <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap">Last logged in</th>}
               {show("activity")     && <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap">Activity</th>}
-              <th className="text-right px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sticky right-0 z-10 bg-muted/40 whitespace-nowrap">Actions</th>
+              <th className="text-right px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sticky right-0 z-30 bg-muted whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -188,6 +162,11 @@ export function UsersTable({ users, currentAdminId }: { users: UserRow[]; curren
                     </div>
                   </div>
                 </td>
+                {show("personalEmail") && (
+                  <td className="px-4 py-3.5 text-sm whitespace-nowrap">
+                    {user.personalEmail ?? <span className="text-muted-foreground">—</span>}
+                  </td>
+                )}
                 {show("company") && (
                   <td className="px-4 py-3.5 whitespace-nowrap">
                     <p className="text-sm">{user.company?.name ?? <span className="text-muted-foreground">—</span>}</p>

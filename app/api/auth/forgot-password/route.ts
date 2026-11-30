@@ -26,8 +26,14 @@ export async function POST(req: Request) {
     // Only send a code if the account exists — but always return the same
     // response either way, so this endpoint can't be used to enumerate
     // registered emails.
-    const user = await prisma.user.findUnique({ where: { email: normalized }, select: { id: true } })
-    if (user) {
+    // Reset codes go to the account's personal email; the corporate email is
+    // only used for verification. Zero or ambiguous matches send nothing.
+    const matches = await prisma.user.findMany({
+      where: { personalEmail: normalized },
+      select: { id: true },
+      take: 2,
+    })
+    if (matches.length === 1) {
       const otp = String(randomInt(100000, 999999))
       const expires = new Date(Date.now() + 5 * 60 * 1000)
 

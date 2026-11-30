@@ -22,9 +22,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid or expired code." }, { status: 400 })
     }
 
+    const matches = await prisma.user.findMany({
+      where: { personalEmail: normalized },
+      select: { id: true },
+      take: 2,
+    })
+    if (matches.length !== 1) {
+      return NextResponse.json({ error: "Invalid or expired code." }, { status: 400 })
+    }
+
     const passwordHash = await hashPassword(newPassword)
     await Promise.all([
-      prisma.user.update({ where: { email: normalized }, data: { passwordHash } }),
+      prisma.user.update({ where: { id: matches[0].id }, data: { passwordHash } }),
       prisma.verificationToken.deleteMany({ where: { identifier } }),
     ])
 
